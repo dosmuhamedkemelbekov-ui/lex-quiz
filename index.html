@@ -854,13 +854,13 @@ function award(i){
 }
 function penalize(i){
   if (!cur || i>=S.n) return;
-  cur.tried.add(i); addScore(i, -cur.it.q.v); SFX.bad(); renderAwards();
+  cur.tried.add(i); addScore(i, -cur.it.q.v); playWrong(); renderAwards();
   const f = document.createElement('div'); f.className='flash'; f.style.background='var(--bad)';
   document.body.appendChild(f); setTimeout(()=>f.remove(), 800);
 }
 function nobody(){
   if (!cur) return;
-  S.opened[cur.id] = -1; save(); SFX.bad();
+  S.opened[cur.id] = -1; save(); playWrong();
   closeQ(); setTimeout(()=>{ renderTabs(); renderBoard(); }, 520);
 }
 function burst(big, small, color){
@@ -944,6 +944,19 @@ function playCorrect(){
   if (!correctOk){ SFX.ok(); return; }
   try { correctSnd.currentTime = 0; } catch {}
   const p = correctSnd.play(); p && p.catch && p.catch(()=>SFX.ok());
+}
+/* wrong-answer sound: on 10- and 20-point questions only (penalty or "nobody"); others keep the built-in buzz */
+const wrongSnd = new Audio('wrong.mp3');
+wrongSnd.preload = 'auto';
+let wrongOk = false;
+wrongSnd.addEventListener('canplaythrough', ()=>{ wrongOk = true; }, { once:true });
+wrongSnd.addEventListener('error', ()=>{ wrongOk = false; });
+function playWrong(){
+  if (!S.sound) return;
+  const here = wrongOk && !!cur && CLOCK_VALUES.includes(+cur.it.q.v);
+  if (!here){ SFX.bad(); return; }
+  try { wrongSnd.currentTime = 0; } catch {}
+  const p = wrongSnd.play(); p && p.catch && p.catch(()=>SFX.bad());
 }
 function clockStop(){ clearTimeout(clockWait); clockWait = null; clock.pause(); }
 function toggleTimer(){
