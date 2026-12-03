@@ -959,12 +959,19 @@ wrongSnd.preload = 'auto';
 let wrongOk = false;
 wrongSnd.addEventListener('canplaythrough', ()=>{ wrongOk = true; }, { once:true });
 wrongSnd.addEventListener('error', ()=>{ wrongOk = false; });
+/* questions worth 30 and more (including cases) get their own wrong-answer sound */
+const wrongBig = new Audio('wrong-big.mp3');
+wrongBig.preload = 'auto';
+let wrongBigOk = false;
+wrongBig.addEventListener('canplaythrough', ()=>{ wrongBigOk = true; }, { once:true });
+wrongBig.addEventListener('error', ()=>{ wrongBigOk = false; });
 function playWrong(){
   if (!S.sound) return;
-  const here = wrongOk && !!cur && CLOCK_VALUES.includes(+cur.it.q.v);
-  if (!here){ SFX.bad(); return; }
-  try { wrongSnd.currentTime = 0; } catch {}
-  const p = wrongSnd.play(); p && p.catch && p.catch(()=>SFX.bad());
+  const big = !!cur && +cur.it.q.v >= 30;
+  const snd = big ? wrongBig : wrongSnd, ok = big ? wrongBigOk : wrongOk;
+  if (!ok || !cur){ SFX.bad(); return; }
+  try { snd.currentTime = 0; } catch {}
+  const p = snd.play(); p && p.catch && p.catch(()=>SFX.bad());
 }
 function clockStop(){ clearTimeout(clockWait); clockWait = null; clock.pause(); }
 function toggleTimer(){
