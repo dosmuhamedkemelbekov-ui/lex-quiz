@@ -849,7 +849,7 @@ function award(i){
   if (!cur || i>=S.n) return;
   const v = cur.it.q.v, id = cur.id;
   S.opened[id] = i; addScore(i, v);
-  SFX.ok(); burst(`+${v}`, S.names[i], COLORS[i]);
+  playCorrect(); burst(`+${v}`, S.names[i], COLORS[i]);
   setTimeout(()=>{ closeQ(); renderTabs(); renderBoard(); }, 1100);
 }
 function penalize(i){
@@ -929,6 +929,18 @@ function clockSync(){
   }
   try { clock.currentTime = Math.max(0, d - tLeft); } catch {}
   const p = clock.play(); p && p.catch && p.catch(()=>{});
+}
+/* correct-answer sound (falls back to the built-in chime if the file can't load) */
+const correctSnd = new Audio('correct.mp3');
+correctSnd.preload = 'auto';
+let correctOk = false;
+correctSnd.addEventListener('canplaythrough', ()=>{ correctOk = true; }, { once:true });
+correctSnd.addEventListener('error', ()=>{ correctOk = false; });
+function playCorrect(){
+  if (!S.sound) return;
+  if (!correctOk){ SFX.ok(); return; }
+  try { correctSnd.currentTime = 0; } catch {}
+  const p = correctSnd.play(); p && p.catch && p.catch(()=>SFX.ok());
 }
 function clockStop(){ clearTimeout(clockWait); clockWait = null; clock.pause(); }
 function toggleTimer(){
