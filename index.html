@@ -807,9 +807,32 @@ function openQ(id, cellEl){
     ov.style.transition = '';
     ov.style.clipPath = 'inset(0 0 0 0 round 0px)';
   }
-  SFX.open();
+  playQuestion();
   requestAnimationFrame(fitAll);
   setTimeout(fitAll, 600);
+}
+/* question music: starts when a question opens; fades out when the answer is shown, the question closes,
+   or the clock clip takes over on 10/20-point questions */
+const questionSnd = new Audio('question.mp3');
+questionSnd.preload = 'auto';
+let questionOk = false, questionFade = null;
+questionSnd.addEventListener('canplaythrough', ()=>{ questionOk = true; }, { once:true });
+questionSnd.addEventListener('error', ()=>{ questionOk = false; });
+function playQuestion(){
+  if (!S.sound) return;
+  if (!questionOk){ SFX.open(); return; }
+  clearInterval(questionFade); questionSnd.volume = 1;
+  try { questionSnd.currentTime = 0; } catch {}
+  const p = questionSnd.play(); p && p.catch && p.catch(()=>SFX.open());
+}
+function fadeQuestion(){
+  if (questionSnd.paused) return;
+  clearInterval(questionFade);
+  questionFade = setInterval(()=>{
+    const v = questionSnd.volume - 0.1;
+    if (v <= 0){ clearInterval(questionFade); questionSnd.pause(); questionSnd.volume = 1; }
+    else questionSnd.volume = v;
+  }, 50);
 }
 function clipFrom(b){
   const W = innerWidth, H = innerHeight;
@@ -817,7 +840,7 @@ function clipFrom(b){
 }
 function closeQ(){
   if (!cur) return;
-  stopTimer();
+  stopTimer(); fadeQuestion();
   const ov = $('#q');
   const cell = document.querySelector(`.cell[data-id="${cur.id}"]`);
   const rect = cell ? cell.getBoundingClientRect() : fromRect;
@@ -842,7 +865,7 @@ function reveal(){
   cur.revealed = !cur.revealed;
   $('#qBody').classList.toggle('revealed', cur.revealed);
   $('#bReveal').innerHTML = cur.revealed ? 'Сұраққа · К вопросу <kbd>Space</kbd>' : 'Жауап · Ответ <kbd>Space</kbd>';
-  if (cur.revealed){ stopTimer(); playReveal(); }
+  if (cur.revealed){ stopTimer(); fadeQuestion(); playReveal(); }
   requestAnimationFrame(fitAll);
 }
 function award(i){
@@ -923,6 +946,7 @@ const clockHere = () => clockOk && S.sound && !!cur && CLOCK_VALUES.includes(+cu
 function clockSync(){
   clearTimeout(clockWait); clockWait = null;
   if (!clockHere() || !tInt) return;
+  fadeQuestion();
   const d = clock.duration;
   if (!isFinite(d) || d <= 0) return;
   if (tLeft > d){
