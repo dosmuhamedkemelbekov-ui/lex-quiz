@@ -1048,10 +1048,33 @@ function splash(i){
   $('#spD').innerHTML = `${esc(r.dk)}<br>${esc(r.dr)}`;
   const sp = $('#splash'); sp.hidden = false;
   sp.querySelectorAll('.num,.lbl,h2,h3,p,.btn').forEach(el=>{ el.style.animation='none'; el.offsetWidth; el.style.animation=''; });
-  SFX.fanfare();
+  playRound();
   S.seen[r.id] = true; save();
 }
-$('#spGo').onclick = ()=>{ $('#splash').hidden = true; renderBoard(); };
+$('#spGo').onclick = ()=>{ $('#splash').hidden = true; fadeRound(); renderBoard(); };
+
+/* round-intro music: plays on the round screen, fades out when the round starts */
+const roundSnd = new Audio('round.mp3');
+roundSnd.preload = 'auto';
+let roundOk = false, roundFade = null;
+roundSnd.addEventListener('canplaythrough', ()=>{ roundOk = true; }, { once:true });
+roundSnd.addEventListener('error', ()=>{ roundOk = false; });
+function playRound(){
+  if (!S.sound) return;
+  if (!roundOk){ SFX.fanfare(); return; }
+  clearInterval(roundFade); roundSnd.volume = 1;
+  try { roundSnd.currentTime = 0; } catch {}
+  const p = roundSnd.play(); p && p.catch && p.catch(()=>SFX.fanfare());
+}
+function fadeRound(){
+  if (roundSnd.paused) return;
+  clearInterval(roundFade);
+  roundFade = setInterval(()=>{
+    const v = roundSnd.volume - 0.08;
+    if (v <= 0){ clearInterval(roundFade); roundSnd.pause(); roundSnd.volume = 1; }
+    else roundSnd.volume = v;
+  }, 60);
+}
 
 /* ---------- final ---------- */
 function openFinal(){
