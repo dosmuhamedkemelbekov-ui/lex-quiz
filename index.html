@@ -939,11 +939,19 @@ correctSnd.preload = 'auto';
 let correctOk = false;
 correctSnd.addEventListener('canplaythrough', ()=>{ correctOk = true; }, { once:true });
 correctSnd.addEventListener('error', ()=>{ correctOk = false; });
+/* questions worth 30 and more (including cases) get their own correct-answer sound */
+const correctBig = new Audio('correct-big.mp3');
+correctBig.preload = 'auto';
+let correctBigOk = false;
+correctBig.addEventListener('canplaythrough', ()=>{ correctBigOk = true; }, { once:true });
+correctBig.addEventListener('error', ()=>{ correctBigOk = false; });
 function playCorrect(){
   if (!S.sound) return;
-  if (!correctOk){ SFX.ok(); return; }
-  try { correctSnd.currentTime = 0; } catch {}
-  const p = correctSnd.play(); p && p.catch && p.catch(()=>SFX.ok());
+  const big = !!cur && +cur.it.q.v >= 30;
+  const snd = big ? correctBig : correctSnd, ok = big ? correctBigOk : correctOk;
+  if (!ok){ SFX.ok(); return; }
+  try { snd.currentTime = 0; } catch {}
+  const p = snd.play(); p && p.catch && p.catch(()=>SFX.ok());
 }
 /* wrong-answer sound: on 10- and 20-point questions only (penalty or "nobody"); others keep the built-in buzz */
 const wrongSnd = new Audio('wrong.mp3');
