@@ -842,7 +842,7 @@ function reveal(){
   cur.revealed = !cur.revealed;
   $('#qBody').classList.toggle('revealed', cur.revealed);
   $('#bReveal').innerHTML = cur.revealed ? 'Сұраққа · К вопросу <kbd>Space</kbd>' : 'Жауап · Ответ <kbd>Space</kbd>';
-  if (cur.revealed){ stopTimer(); SFX.reveal(); }
+  if (cur.revealed){ stopTimer(); playReveal(); }
   requestAnimationFrame(fitAll);
 }
 function award(i){
@@ -932,6 +932,18 @@ function clockSync(){
   }
   try { clock.currentTime = Math.max(0, d - tLeft); } catch {}
   const p = clock.play(); p && p.catch && p.catch(()=>{});
+}
+/* answer-reveal sound (falls back to the built-in chime) */
+const revealSnd = new Audio('reveal.mp3');
+revealSnd.preload = 'auto';
+let revealOk = false;
+revealSnd.addEventListener('canplaythrough', ()=>{ revealOk = true; }, { once:true });
+revealSnd.addEventListener('error', ()=>{ revealOk = false; });
+function playReveal(){
+  if (!S.sound) return;
+  if (!revealOk){ SFX.reveal(); return; }
+  try { revealSnd.currentTime = 0; } catch {}
+  const p = revealSnd.play(); p && p.catch && p.catch(()=>SFX.reveal());
 }
 /* correct-answer sound (falls back to the built-in chime if the file can't load) */
 const correctSnd = new Audio('correct.mp3');
