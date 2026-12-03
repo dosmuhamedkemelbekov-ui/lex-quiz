@@ -910,17 +910,41 @@ function drawTimer(){
   tm.classList.toggle('warn', tLeft<=5 && tLeft>0 && !!tInt);
   tm.classList.toggle('end', tLeft===0);
 }
+/* timer sound: the clip is lined up so that it ends exactly when the timer reaches zero.
+   Longer timers stay silent until the clip's length is left; shorter ones start part-way into the clip. */
+const clock = new Audio('timer.mp3');
+clock.preload = 'auto';
+let clockOk = false, clockWait = null;
+clock.addEventListener('canplaythrough', ()=>{ clockOk = true; }, { once:true });
+clock.addEventListener('error', ()=>{ clockOk = false; });
+function clockSync(){
+  clearTimeout(clockWait); clockWait = null;
+  if (!S.sound || !clockOk || !tInt) return;
+  const d = clock.duration;
+  if (!isFinite(d) || d <= 0) return;
+  if (tLeft > d){
+    clock.pause();
+    clockWait = setTimeout(clockSync, (tLeft - d) * 1000);
+    return;
+  }
+  try { clock.currentTime = Math.max(0, d - tLeft); } catch {}
+  const p = clock.play(); p && p.catch && p.catch(()=>{});
+}
+function clockStop(){ clearTimeout(clockWait); clockWait = null; clock.pause(); }
 function toggleTimer(){
   if (tInt){ stopTimer(); return; }
   if (tLeft===0) tLeft = tTotal;
   tInt = setInterval(()=>{
-    tLeft--; if (tLeft<=5 && tLeft>0) SFX.tick();
-    if (tLeft<=0){ tLeft=0; stopTimer(); SFX.end(); }
+    tLeft--;
+    const own = clockOk && S.sound;
+    if (!own && tLeft<=5 && tLeft>0) SFX.tick();
+    if (tLeft<=0){ tLeft=0; clearInterval(tInt); tInt=null; if (!own) SFX.end(); }  // let the clip ring out
     drawTimer();
   }, 1000);
   drawTimer();
+  clockSync();
 }
-function stopTimer(){ clearInterval(tInt); tInt=null; drawTimer(); }
+function stopTimer(){ clearInterval(tInt); tInt=null; clockStop(); drawTimer(); }
 $('#timer').onclick = toggleTimer;
 $('#bTimer').onclick = toggleTimer;
 
@@ -1010,7 +1034,7 @@ function stopConfetti(){ cancelAnimationFrame(cfRaf); const cv=$('#confetti'); c
 
 /* ---------- tools ---------- */
 function syncSound(){ $('#bSound').classList.toggle('off', !S.sound); }
-$('#bSound').onclick = ()=>{ S.sound = !S.sound; save(); syncSound(); };
+$('#bSound').onclick = ()=>{ S.sound = !S.sound; save(); syncSound(); S.sound ? clockSync() : clockStop(); };
 function fullscreen(){
   try {
     const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
